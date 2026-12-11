@@ -1,19 +1,20 @@
 // menu.h - Bounty Rush 60 FPS menu (ImGui)
+// Compatibility modification, 2026-12-11: defer resource initialization.
+// Based on Dr-Entropy/Zygisk-ImGui-Menu-Respawnables-, GPL-3.0.
 #ifndef ZYGISK_MENU_TEMPLATE_MENU_H
 #define ZYGISK_MENU_TEMPLATE_MENU_H
-
 #include "gg_engine.h"
 #include "fps60.h"
 
 using namespace ImGui;
 
-static gg::Engine g_engine;
-static gg::Fps60 g_fps(g_engine);
-
 void DrawMenu()
 {
-    Begin(OBFUSCATE("Bounty Rush 60 FPS"));
+    // Initialize only when the menu is actually drawn, not at library load.
+    static gg::Engine g_engine;
+    static gg::Fps60 g_fps(g_engine);
 
+    Begin(OBFUSCATE("Bounty Rush 60 FPS"));
     TextUnformatted("FPS 60");
     TextDisabled("Status: %s", g_fps.enabled() ? "ON" : "OFF");
     if (g_engine.busy) {
@@ -31,7 +32,6 @@ void DrawMenu()
 
     End();
 }
-
 void SetupImgui() {
     IMGUI_CHECKVERSION();
     CreateContext();
@@ -42,7 +42,6 @@ void SetupImgui() {
     GetStyle().ScaleAllSizes(7.0f);
     io.Fonts->AddFontFromMemoryTTF(Roboto_Regular, 30, 30.0f);
 }
-
 EGLBoolean (*old_eglSwapBuffers)(EGLDisplay dpy, EGLSurface surface);
 EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     eglQuerySurface(dpy, surface, EGL_WIDTH, &glWidth);
@@ -55,7 +54,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
         SetupImgui();
         setupimg = true;
     }
-
     ImGuiIO &io = GetIO();
     // keep the size in sync every frame (match start, rotation, multi-window / DeX)
     io.DisplaySize = ImVec2((float) glWidth, (float) glHeight);
@@ -66,7 +64,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     GLboolean prevScissor = glIsEnabled(GL_SCISSOR_TEST);
     GLint prevScissorBox[4];
     glGetIntegerv(GL_SCISSOR_BOX, prevScissorBox);
-
     ImGui_ImplOpenGL3_NewFrame();
     NewFrame();
 
@@ -81,8 +78,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     glViewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
     glScissor(prevScissorBox[0], prevScissorBox[1], prevScissorBox[2], prevScissorBox[3]);
     if (prevScissor) glEnable(GL_SCISSOR_TEST); else glDisable(GL_SCISSOR_TEST);
-
     return old_eglSwapBuffers(dpy, surface);
 }
-
 #endif //ZYGISK_MENU_TEMPLATE_MENU_H
